@@ -1,0 +1,37 @@
+{
+  "subplots": [
+    {
+      "title": "(e) Training Steps vs. FID-50K",
+      "type": "Line Chart",
+      "x_axis_label": "Training Steps",
+      "y_axis_label": "FID-50K",
+      "data": [
+        {"x": "50k", "y": "90", "label": "SiT-XL/2"},
+        {"x": "110k", "y": "50", "label": "SiT-XL/2"},
+        {"x": "170k", "y": "30", "label": "SiT-XL/2"},
+        {"x": "250k", "y": "20", "label": "SiT-XL/2"},
+        {"x": "400k", "y": "10", "label": "SiT-XL/2"},
+        {"x": "1M", "y": "5", "label": "SiT-XL/2"},
+        {"x": "4M", "y": "2", "label": "SiT-XL/2"},
+        {"x": "7M", "y": "1", "label": "SiT-XL/2"},
+        {"x": "50k", "y": "20", "label": "SiT-XL/2 + REPA"},
+        {"x": "110k", "y": "10", "label": "SiT-XL/2 + REPA"},
+        {"x": "170k", "y": "5", "label": "SiT-XL/2 + REPA"},
+        {"x": "250k", "y": "2", "label": "SiT-XL/2 + REPA"},
+        {"x": "400k", "y": "1", "label": "SiT-XL/2 + REPA"},
+        {"x": "1M", "y": "0.5", "label": "SiT-XL/2 + REPA"},
+        {"x": "4M", "y": "0.2", "label": "SiT-XL/2 + REPA"},
+        {"x": "7M", "y": "0.1", "label": "SiT-XL/2 + REPA"},
+        {"x": "50k", "y": "1.8", "label": "SiT-XL/2 + REG"},
+        {"x": "110k", "y": "1.5", "label": "SiT-XL/2 + REG"},
+        {"x": "170k", "y": "1.2", "label": "SiT-XL/2 + REG"},
+        {"x": "250k", "y": "1", "label": "SiT-XL/2 + REG"},
+        {"x": "400k", "y": "0.8", "label": "SiT-XL/2 + REG"},
+        {"x": "1M", "y": "0.6", "label": "SiT-XL/2 + REG"},
+        {"x": "4M", "y": "0.4", "label": "SiT-XL/2 + REG"},
+        {"x": "7M", "y": "0.2", "label": "SiT-XL/2 + REG"}
+      ],
+      "summary": "The FID-50K score decreases as the training steps increase for all three methods, with SiT-XL/2 + REG showing the fastest decrease."
+    }
+  ]
+}

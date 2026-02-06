@@ -1,0 +1,19 @@
+﻿x,y,label
+0,0.0,SiT-XL/2
+5,0.1,SiT-XL/2
+10,0.2,SiT-XL/2
+15,0.3,SiT-XL/2
+20,0.4,SiT-XL/2
+25,0.5,SiT-XL/2
+0,0.0,SiT-XL/2 + REPA
+5,0.1,SiT-XL/2 + REPA
+10,0.2,SiT-XL/2 + REPA
+15,0.3,SiT-XL/2 + REPA
+20,0.4,SiT-XL/2 + REPA
+25,0.5,SiT-XL/2 + REPA
+0,0.0,SiT-XL/2 + REG
+5,0.1,SiT-XL/2 + REG
+10,0.2,SiT-XL/2 + REG
+15,0.3,SiT-XL/2 + REG
+20,0.4,SiT-XL/2 + REG
+25,0.5,SiT-XL/2 + REG

@@ -1,47 +1,44 @@
-# #region agent log
-import json, time
-open("/Users/panruili/ArXiv-MM/.cursor/debug.log", "a").write(json.dumps({"location": "state.py:entry", "message": "state module loading", "data": {"__file__": __file__}, "sessionId": "debug-session", "runId": "run1", "hypothesisId": "H1", "timestamp": round(time.time() * 1000)}, ensure_ascii=False) + "\n")
-# #endregion
 import operator
-from typing import Annotated, List, TypedDict, Optional
-
-# LangGraph 自带的消息合并策略，这很重要
-from langgraph.graph.message import add_messages
+from typing import Annotated, List, Dict, Any, TypedDict, Union
 from langchain_core.messages import AnyMessage
+
+def merge_dicts(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    辅助函数：用于合并字典类型的状态。
+    例如：如果 A 节点更新了 file_env 的一部分，B 节点更新了另一部分，
+    这个函数确保两者都被保留，而不是直接覆盖。
+    """
+    return {**a, **b}
 
 class AgentState(TypedDict):
     """
-    ArXiv-MM 的核心状态定义。
-    这里的数据结构决定了 Agent 的短期记忆和思考能力。
+    全能 State 定义
+    对应 PDF 规划中的 '阶段一: 1.2 状态层'
     """
     
-    # 1. 基础对话历史
-    # Annotated[list, add_messages] 的意思是：
-    # 当有新消息进来时，不是覆盖，而是 append (追加) 到列表里。
-    messages: Annotated[list[AnyMessage], add_messages]
+    # 1. 对话历史 (Messages)
+    # Annotated[..., operator.add] 意味着新消息是"追加"进去的，而不是覆盖。
+    # 这保证了多轮对话的历史完整性。
+    messages: Annotated[List[AnyMessage], operator.add]
     
-    # 2. 上下文记忆 (RAG 的核心)
-    # 我们把检索到的文本和图片描述分开存，体现"多模态"
-    # 这里先用简单的 list，后面可以用更复杂的 Object
-    retrieved_contexts: List[str] 
+    # 2. File System 映射 (书包)
+    # 让 Agent 知道语义名称与物理路径的对应关系
+    # 例如: {"Table 1": "workspace/papers/001/tables/table_1.csv"}
+    file_env: Annotated[Dict[str, str], merge_dicts]
     
-    # 3. 思考链 (Chain of Thought)
-    # 记录 Agent 当前生成的答案，用于被 Verifier 审查
-    generated_answer: Optional[str]
-
-    # 👇 新增：用来存当前检索到的图片 Base64
-    active_images: List[str]
-
-    # 4. 纠错与反思 (Self-Correction)
-    # 记录反思结果，如果 hallucination=True，就重试
-    hallucination_grade: Optional[str] # "grounded" or "hallucinated"
-
-    analysis_report: str
+    # 3. 思维链 / 证据链 (Scratchpad)
+    #这是"Lead Scientist"做出判断的核心依据。
+    # Workers (Table/Visual/Text Analysts) 会将它们的发现追加(operator.add)到这里。
+    scratchpad: Annotated[List[str], operator.add]
     
-    # 5. 安全阀
-    # 记录循环次数，防止 Agent 陷入死循环烧干你的 Token
-    loop_step: int
-
-# #region agent log
-open("/Users/panruili/ArXiv-MM/.cursor/debug.log", "a").write(json.dumps({"location": "state.py:after_AgentState", "message": "AgentState defined", "data": {}, "sessionId": "debug-session", "runId": "run1", "hypothesisId": "H2", "timestamp": round(time.time() * 1000)}, ensure_ascii=False) + "\n")
-# #endregion
+    # 4. 视觉锚定数据 (Visual Attributes)
+    # 存储从 Figure 中提取的元数据，例如 {"fig_1_trend": "upward", "fig_1_color": "red"}
+    visual_attributes: Annotated[Dict[str, Any], merge_dicts]
+    
+    # 5. 代码执行结果 (Code Output)
+    # 暂存 Pandas 运行后的直接输出，主要用于 Debug 或 Critic 检查
+    code_output: str
+    
+    # 6. 路由信号 (Next Step)
+    # Supervisor 决定下一步去哪 (Table_Analyst, Visual_Analyst, Lead_Scientist, FINISH)
+    next_step: str

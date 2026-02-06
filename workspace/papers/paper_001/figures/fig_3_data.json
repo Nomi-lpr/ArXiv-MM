@@ -1,0 +1,66 @@
+{
+  "subplots": [
+    {
+      "title": "(a) Correlation: FID & CKNNA Score",
+      "type": "Scatter Plot",
+      "x_axis_label": "CKNNA Score",
+      "y_axis_label": "FID-50K",
+      "data": [
+        {"x": "0.40", "y": "50", "label": "SiT-XL/2 + REPA"},
+        {"x": "0.45", "y": "40", "label": "SiT-XL/2 + REPA"},
+        {"x": "0.50", "y": "30", "label": "SiT-XL/2 + REPA"},
+        {"x": "0.55", "y": "20", "label": "SiT-XL/2 + REPA"},
+        {"x": "0.60", "y": "10", "label": "SiT-XL/2 + REPA"},
+        {"x": "0.65", "y": "0", "label": "SiT-XL/2 + REPA"},
+        {"x": "0.40", "y": "400K", "label": "SiT-XL/2 + REG"},
+        {"x": "0.45", "y": "300K", "label": "SiT-XL/2 + REG"},
+        {"x": "0.50", "y": "200K", "label": "SiT-XL/2 + REG"},
+        {"x": "0.55", "y": "100K", "label": "SiT-XL/2 + REG"},
+        {"x": "0.60", "y": "0", "label": "SiT-XL/2 + REG"}
+      ],
+      "summary": "Higher CKNNA score correlates with lower FID-50K, indicating better generation quality."
+    },
+    {
+      "title": "(b) Layer-wise Evolution of CKNNA",
+      "type": "Line Chart",
+      "x_axis_label": "Layer Index",
+      "y_axis_label": "CKNNA Score",
+      "data": [
+        {"x": "0", "y": "0.0", "label": "SiT-XL/2"},
+        {"x": "5", "y": "0.1", "label": "SiT-XL/2"},
+        {"x": "10", "y": "0.2", "label": "SiT-XL/2"},
+        {"x": "15", "y": "0.3", "label": "SiT-XL/2"},
+        {"x": "20", "y": "0.4", "label": "SiT-XL/2"},
+        {"x": "25", "y": "0.5", "label": "SiT-XL/2"},
+        {"x": "0", "y": "0.0", "label": "SiT-XL/2 + REPA"},
+        {"x": "5", "y": "0.1", "label": "SiT-XL/2 + REPA"},
+        {"x": "10", "y": "0.2", "label": "SiT-XL/2 + REPA"},
+        {"x": "15", "y": "0.3", "label": "SiT-XL/2 + REPA"},
+        {"x": "20", "y": "0.4", "label": "SiT-XL/2 + REPA"},
+        {"x": "25", "y": "0.5", "label": "SiT-XL/2 + REPA"},
+        {"x": "0", "y": "0.0", "label": "SiT-XL/2 + REG"},
+        {"x": "5", "y": "0.1", "label": "SiT-XL/2 + REG"},
+        {"x": "10", "y": "0.2", "label": "SiT-XL/2 + REG"},
+        {"x": "15", "y": "0.3", "label": "SiT-XL/2 + REG"},
+        {"x": "20", "y": "0.4", "label": "SiT-XL/2 + REG"},
+        {"x": "25", "y": "0.5", "label": "SiT-XL/2 + REG"}
+      ],
+      "summary": "CKNNA score increases with layer index for all models, with SiT-XL/2 + REG showing the highest scores."
+    },
+    {
+      "title": "(c) Timestep Stability of CKNNA",
+      "type": "Bar Chart",
+      "x_axis_label": "Timestep (t)",
+      "y_axis_label": "CKNNA Score",
+      "data": [
+        {"x": "t=0.0", "y": "0.5285", "label": "SiT-XL/2 + REPA"},
+        {"x": "t=0.25", "y": "0.5466", "label": "SiT-XL/2 + REPA"},
+        {"x": "t=0.5", "y": "0.5394", "label": "SiT-XL/2 + REPA"},
+        {"x": "t=0.0", "y": "0.0726", "label": "SiT-XL/2 + REG"},
+        {"x": "t=0.25", "y": "0.0855", "label": "SiT-XL/2 + REG"},
+        {"x": "t=0.5", "y": "0.1286", "label": "SiT-XL/2 + REG"}
+      ],
+      "summary": "CKNNA score is relatively stable across different timesteps for both models, with SiT-XL/2 + REG showing lower scores."
+    }
+  ]
+}

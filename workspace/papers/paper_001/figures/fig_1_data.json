@@ -1,0 +1,73 @@
+{
+  "subplots": [
+    {
+      "title": "Figure 1: Representation Entanglement for Generation",
+      "type": "Image Grid",
+      "x_axis_label": "None",
+      "y_axis_label": "None",
+      "data": [
+        {
+          "image": "Dog",
+          "label": "Dog"
+        },
+        {
+          "image": "Owl",
+          "label": "Owl"
+        },
+        {
+          "image": "Parrot",
+          "label": "Parrot"
+        },
+        {
+          "image": "Wolf",
+          "label": "Wolf"
+        },
+        {
+          "image": "Car",
+          "label": "Car"
+        },
+        {
+          "image": "Castle",
+          "label": "Castle"
+        },
+        {
+          "image": "Landscape",
+          "label": "Landscape"
+        },
+        {
+          "image": "Golden Retriever",
+          "label": "Golden Retriever"
+        },
+        {
+          "image": "Lake",
+          "label": "Lake"
+        },
+        {
+          "image": "Bird",
+          "label": "Bird"
+        },
+        {
+          "image": "Red Panda",
+          "label": "Red Panda"
+        },
+        {
+          "image": "Mountain",
+          "label": "Mountain"
+        },
+        {
+          "image": "Bubble",
+          "label": "Bubble"
+        },
+        {
+          "image": "Fox",
+          "label": "Fox"
+        },
+        {
+          "image": "Border Collie",
+          "label": "Border Collie"
+        }
+      ],
+      "summary": "The image grid demonstrates excellent image quality and diversity."
+    }
+  ]
+}

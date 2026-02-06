@@ -1,65 +1,73 @@
-from langgraph.checkpoint.memory import MemorySaver # 引入内存检查点
-from langgraph.graph import StateGraph, END
+from langgraph.graph import StateGraph, START, END
 from src.state import AgentState
-from src.nodes import retrieve_node, generate_node, grade_node, analyze_node
+from src.nodes import (
+    supervisor_node,
+    text_node,
+    table_node,
+    visual_node,
+    lead_scientist_node
+)
 
-import json, time
+# ==========================================
+# 初始化持久化存储 (Checkpoint)，支持多轮对话
+# ==========================================
+# 需安装: pip install langgraph-checkpoint-sqlite
+# 未安装则 memory=None，图仍可运行但无跨轮次记忆
+try:
+    import sqlite3
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    _conn = sqlite3.connect("checkpoints.sqlite", check_same_thread=False)
+    memory = SqliteSaver(_conn)
+except ImportError:
+    memory = None
 
-
-# 1. 初始化图表
-# 告诉 LangGraph，我们的状态结构是 AgentState
+# ==========================================
+# 1. 初始化图结构
+# ==========================================
 workflow = StateGraph(AgentState)
 
+# ==========================================
 # 2. 添加节点 (Add Nodes)
-# 给刚才写的函数起个名字，注册到图里
-workflow.add_node("retriever", retrieve_node)
-workflow.add_node("generator", generate_node)
-workflow.add_node("grader", grade_node)
-workflow.add_node("analyst", analyze_node)
+# ==========================================
+workflow.add_node("Supervisor", supervisor_node)
+workflow.add_node("Text_Analyst", text_node)
+workflow.add_node("Table_Analyst", table_node)
+workflow.add_node("Visual_Analyst", visual_node)
+workflow.add_node("Lead_Scientist", lead_scientist_node)
 
-# 3. 设置入口 (Entry Point)
-# 只要一开始运行，就先去 retriever 节点
-workflow.set_entry_point("retriever")
+# ==========================================
+# 3. 定义边 (Add Edges)
+# ==========================================
 
-# 🌟 修改连线逻辑：Retrieve -> Analyst -> Generate
-workflow.add_edge("retriever", "analyst")
-workflow.add_edge("analyst", "generator")
-workflow.add_edge("generator", "grader")
+# 3.1 入口 -> 大脑
+workflow.add_edge(START, "Supervisor")
 
-# 5. 添加条件边 (Conditional Edges) - 🌟 核心考点 🌟
-# 这里不是由线条连接，而是由一个"路由函数"决定去哪
-
-def decide_next_step(state: AgentState):
-    """
-    智能路由 + 熔断机制
-    """
-    grade = state.get("hallucination_grade")
-    loop_step = state.get("loop_step", 0)
-    
-    # 1. 熔断检查 (Safety Check)
-    # 如果已经重试了 3 次，强制停止，防止死循环
-    if loop_step >= 3:
-        print("--- 🛑 警告: 达到最大重试次数，强制结束 ---")
-        return "end"
-
-    # 2. 质量检查
-    if grade == "useful":
-        print("--- ✅ 决策: 质量合格 (Grounded) ---")
-        return "end"
-    else:
-        print("--- 🔄 决策: 发现幻觉，重试检索 ---")
-        return "retry"
-
+# 3.2 大脑 -> 专家 (条件路由)
+# 依据 state["next_step"] 的值决定去哪
 workflow.add_conditional_edges(
-    "grader",               # 从哪个节点出来开始判断？
-    decide_next_step,       # 判断函数是谁？
-    {                       # 路径映射表 (Mapping)
-        "end": END,         # 如果函数返回 'end'，去 END (结束)
-        "retry": "retriever"# 如果函数返回 'retry'，回 'retriever' (循环!)
+    "Supervisor",
+    lambda x: x["next_step"], # 路由函数：读取 next_step 字段
+    {
+        "Text_Analyst": "Text_Analyst",
+        "Table_Analyst": "Table_Analyst",
+        "Visual_Analyst": "Visual_Analyst",
+        "Lead_Scientist": "Lead_Scientist",
     }
 )
 
-memory = MemorySaver()
+# 3.3 专家 -> 大脑 (回环 Loop)
+# 专家干完活后，必须汇报给 Supervisor，由 Supervisor 更新状态并决定下一步
+workflow.add_edge("Text_Analyst", "Supervisor")
+workflow.add_edge("Table_Analyst", "Supervisor")
+workflow.add_edge("Visual_Analyst", "Supervisor")
 
-# 把 checkpointer 传进去
+# 3.4 主笔 -> 结束 (End)
+# Lead Scientist 输出最终结论后，流程结束
+workflow.add_edge("Lead_Scientist", END)
+
+# ==========================================
+# 4. 编译图 (Compile)
+# ==========================================
 app = workflow.compile(checkpointer=memory)
+# 如果安装了 graphviz，可以取消注释下面这行来生成架构图 png
+app.get_graph().draw_mermaid_png(output_file_path="graph_architecture.png")

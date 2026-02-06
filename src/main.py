@@ -1,56 +1,99 @@
-
 from dotenv import load_dotenv
 load_dotenv()
-
+import os
+import glob
+import re
 import uuid
+from langchain_core.messages import HumanMessage
 from src.graph import app
 
-def run_interactive_chat():
-    """
-    启动一个支持多轮对话的终端聊天室
-    """
-    # 1. 生成一个唯一的会话 ID (Thread ID)
-    # 只要这个 ID 不变，LangGraph 就会自动加载之前的聊天记录
-    thread_id = str(uuid.uuid4())
-    
-    # 配置 config，这是 LangGraph 识别"你是谁"的身份证
-    config = {"configurable": {"thread_id": thread_id}}
 
-    print(f"🚀 ArXiv-MM 启动成功！(会话 ID: {thread_id})")
-    print("💡 提示：输入 'q' 或 'quit' 退出")
-    print("-" * 50)
-
-    while True:
-        # 2. 获取用户输入
-        user_input = input("User: ")
-        
-        if user_input.lower() in ["q", "quit"]:
-            print("👋 Bye!")
-            break
-            
-        # 3. 构造输入状态
-        # 注意：我们只需要传入"新"的消息，LangGraph 会自动把旧消息拼在前面
-        inputs = {"messages": [("user", user_input)]}
-        
-        # 4. 运行图 (Stream)
-        # 这里的 output 包含了每一步的执行结果
-        print("🤖 Thinking...", end="", flush=True)
-        final_answer = ""
-        
-        try:
-            # 这里的 config 非常关键，它告诉 Agent 去哪里找记忆
-            for event in app.stream(inputs, config=config):
-                # 我们可以打印中间步骤来 Debug，也可以只看最后结果
-                for key, value in event.items():
-                    # 如果是 generator 节点生成的，那就是最终答案
-                    if "generated_answer" in value:
-                        final_answer = value["generated_answer"]
-                        
-            print(f"\r🤖 Agent: {final_answer}\n")
-            
-        except Exception as e:
-            print(f"\n❌ 出错了: {e}")
-            # 如果触发熔断或其他错误，这里会捕获
+def build_file_env(workspace_path):
+    """扫描工作区生成 file_env；并为 table_N / fig_N 增加 'Table N' / 'Figure N' 别名供多轮对话匹配。"""
+    file_env = {}
+    csv_files = glob.glob(os.path.join(workspace_path, "tables", "*.csv"))
+    for f in csv_files:
+        key = os.path.splitext(os.path.basename(f))[0]
+        file_env[key] = f
+        m = re.match(r"table_(\d+)", key, re.I)
+        if m:
+            file_env[f"Table {m.group(1)}"] = f
+    png_files = glob.glob(os.path.join(workspace_path, "figures", "*.png"))
+    for f in png_files:
+        key = os.path.splitext(os.path.basename(f))[0]
+        file_env[key] = f
+        m = re.match(r"fig_(\d+)", key, re.I)
+        if m:
+            file_env[f"Figure {m.group(1)}"] = f
+    fig_data_files = glob.glob(os.path.join(workspace_path, "figures", "*.csv"))
+    for f in fig_data_files:
+        file_env[os.path.splitext(os.path.basename(f))[0]] = f
+    return file_env
 
 if __name__ == "__main__":
-    run_interactive_chat()
+    WORKSPACE_DIR = "./workspace/papers/paper_001"
+    
+    if not os.path.exists(WORKSPACE_DIR):
+        print(f"错误: 找不到工作区 {WORKSPACE_DIR}")
+        exit(1)
+
+    print("[*] 正在加载环境...")
+    file_env = build_file_env(WORKSPACE_DIR)
+    
+    # ==========================================
+    # 会话 ID 配置 (Thread ID)
+    # ==========================================
+    # 对应 PDF  "实现 thread_id 会话管理"
+    # 在实际 Web 应用中，这个 ID 来自前端用户的 session
+    thread_id = str(uuid.uuid4()) 
+    config = {"configurable": {"thread_id": thread_id}}
+    
+    print(f"\n=== 科研图表 Agent (Session: {thread_id[:8]}) ===")
+    print("支持多轮对话！Agent 会记得你之前问过什么。")
+    
+    # 标记是否是第一轮，用于注入 file_env
+    is_first_turn = True
+    
+    while True:
+        user_input = input("\nUser: ")
+        if user_input.lower() in ['q', 'quit', 'exit']:
+            break
+        
+        # ==========================================
+        # 状态构建 (State Management)
+        # ==========================================
+        
+        # 构造输入：只包含"增量"信息
+        # 之前的 history 都在数据库里，不需要我们手动传
+        current_input = {
+            "messages": [HumanMessage(content=user_input)]
+        }
+        
+        # 只有在第一轮，我们需要把"书包" (file_env) 递给 Agent
+        # 之后 Agent 会把它存在数据库里，不需要再传
+        if is_first_turn:
+            current_input["file_env"] = file_env
+            is_first_turn = False
+            
+        print("\n--- Agent Thinking (with Memory) ---")
+        
+        try:
+            # stream_mode="updates" 时，每步得到 (节点名 -> 该步状态更新)，便于调试
+            last_report = None
+            for event in app.stream(current_input, config=config, stream_mode="updates"):
+                for node_name, update in event.items():
+                    print(f"  -> Node: {node_name}")
+                    if update.get("scratchpad"):
+                        for entry in update["scratchpad"]:
+                            snippet = entry[:200] + "..." if len(entry) > 200 else entry
+                            print(f"     [Scratchpad] {snippet}")
+                    if update.get("messages"):
+                        last_report = update["messages"][-1]
+
+            if last_report and getattr(last_report, "content", None):
+                print(f"\n[Lead Scientist Report]:\n{last_report.content}")
+                
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            print(f"Error: {e}")
